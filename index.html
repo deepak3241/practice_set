@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTML5 Game Dev — Full Learning Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: #2a2a40;
+    --accent: #7c6aff;
+    --accent2: #ff6a6a;
+    --accent3: #6affc8;
+    --text: #e8e8f0;
+    --muted: #7070a0;
+    --phase-1: #6affc8;
+    --phase-2: #7c6aff;
+    --phase-3: #ff9f6a;
+    --phase-4: #ff6a6a;
+    --phase-5: #6ab8ff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Noise grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  header {
+    padding: 48px 40px 32px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .logo {
+    font-size: 11px;
+    font-family: 'Space Mono', monospace;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .progress-summary {
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .progress-summary .big-num {
+    font-size: 42px;
+    font-weight: 800;
+    color: var(--accent3);
+    font-family: 'Space Mono', monospace;
+    line-height: 1;
+  }
+
+  .progress-summary .label {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    margin-top: 4px;
+  }
+
+  .overall-bar-wrap {
+    padding: 0 40px;
+    margin: 20px 0;
+  }
+
+  .overall-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .overall-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    border-radius: 2px;
+    transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  main { padding: 32px 40px 80px; max-width: 960px; }
+
+  /* Phase block */
+  .phase {
+    margin-bottom: 40px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .phase:hover { border-color: #3a3a58; }
+
+  .phase-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 24px;
+    cursor: pointer;
+    user-select: none;
+    background: var(--surface);
+    transition: background 0.2s;
+  }
+
+  .phase-header:hover { background: var(--surface2); }
+
+  .phase-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 6px;
+    letter-spacing: 0.1em;
+    flex-shrink: 0;
+  }
+
+  .phase-title-group { flex: 1; }
+
+  .phase-title {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .phase-meta {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    margin-top: 2px;
+  }
+
+  .phase-progress {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .phase-bar {
+    width: 80px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .phase-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.4s;
+  }
+
+  .phase-count {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    min-width: 36px;
+    text-align: right;
+  }
+
+  .chevron {
+    width: 20px;
+    height: 20px;
+    color: var(--muted);
+    transition: transform 0.3s;
+    flex-shrink: 0;
+  }
+
+  .phase.open .chevron { transform: rotate(180deg); }
+
+  .phase-body {
+    display: none;
+    padding: 8px 0 16px;
+    background: var(--bg);
+  }
+
+  .phase.open .phase-body { display: block; }
+
+  /* Week block */
+  .week {
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .week:last-child { border-bottom: none; }
+
+  .week-label {
+    font-size: 10px;
+    font-family: 'Space Mono', monospace;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    padding-top: 4px;
+  }
+
+  /* Step row */
+  .step {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    cursor: pointer;
+    transition: background 0.15s;
+    border-radius: 8px;
+    padding: 10px 8px;
+    margin: 2px -8px;
+  }
+
+  .step:hover { background: rgba(255,255,255,0.03); }
+  .step:last-child { border-bottom: none; }
+
+  .step-check {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 1.5px solid var(--border);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1px;
+    transition: all 0.2s;
+    background: transparent;
+  }
+
+  .step.done .step-check {
+    border-color: var(--accent3);
+    background: var(--accent3);
+  }
+
+  .step-check svg {
+    display: none;
+    width: 13px;
+    height: 13px;
+    stroke: #0a0a0f;
+  }
+
+  .step.done .step-check svg { display: block; }
+
+  .step-content { flex: 1; min-width: 0; }
+
+  .step-title {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    transition: color 0.2s;
+  }
+
+  .step.done .step-title {
+    color: var(--muted);
+    text-decoration: line-through;
+    text-decoration-color: var(--border);
+  }
+
+  .step-desc {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+    margin-top: 3px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .step-tag {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: 'Space Mono', monospace;
+    flex-shrink: 0;
+    margin-top: 2px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+
+  /* Phase colors */
+  .p1 .phase-num { background: rgba(106,255,200,0.12); color: var(--phase-1); }
+  .p1 .phase-bar-fill { background: var(--phase-1); }
+  .p1 .step-tag { background: rgba(106,255,200,0.1); color: var(--phase-1); }
+
+  .p2 .phase-num { background: rgba(124,106,255,0.12); color: var(--phase-2); }
+  .p2 .phase-bar-fill { background: var(--phase-2); }
+  .p2 .step-tag { background: rgba(124,106,255,0.1); color: var(--phase-2); }
+
+  .p3 .phase-num { background: rgba(255,159,106,0.12); color: var(--phase-3); }
+  .p3 .phase-bar-fill { background: var(--phase-3); }
+  .p3 .step-tag { background: rgba(255,159,106,0.1); color: var(--phase-3); }
+
+  .p4 .phase-num { background: rgba(255,106,106,0.12); color: var(--phase-4); }
+  .p4 .phase-bar-fill { background: var(--phase-4); }
+  .p4 .step-tag { background: rgba(255,106,106,0.1); color: var(--phase-4); }
+
+  .p5 .phase-num { background: rgba(106,184,255,0.12); color: var(--phase-5); }
+  .p5 .phase-bar-fill { background: var(--phase-5); }
+  .p5 .step-tag { background: rgba(106,184,255,0.1); color: var(--phase-5); }
+
+  .reset-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    background: none;
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: all 0.2s;
+    margin: 0 40px 20px;
+  }
+
+  .reset-btn:hover { color: var(--accent2); border-color: var(--accent2); }
+
+  @media (max-width: 600px) {
+    header, main { padding-left: 20px; padding-right: 20px; }
+    .overall-bar-wrap { padding: 0 20px; }
+    .reset-btn { margin-left: 20px; }
+    h1 { font-size: 26px; }
+    .phase-bar { width: 50px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">// game dev roadmap</div>
+    <h1>HTML5 Game Dev<br><span>Complete Guide</span></h1>
+  </div>
+  <div class="progress-summary">
+    <div class="big-num" id="pct">0%</div>
+    <div class="label">completed</div>
+  </div>
+</header>
+
+<div class="overall-bar-wrap">
+  <div class="overall-bar"><div class="overall-bar-fill" id="overall-fill" style="width:0%"></div></div>
+</div>
+
+<main id="main"></main>
+
+<button class="reset-btn" onclick="resetAll()">↺ reset all progress</button>
+
+<script>
+const PHASES = [
+  {
+    id: 'p1',
+    label: 'PHASE 01',
+    title: 'Web Foundations',
+    duration: '3–4 weeks',
+    weeks: [
+      {
+        label: 'Week 1 — HTML & CSS basics',
+        steps: [
+          { title: 'Learn HTML document structure', desc: 'Tags, elements, nesting, attributes, head vs body', tag: 'HTML' },
+          { title: 'Understand semantic HTML', desc: 'div, section, header, main — structure your pages correctly', tag: 'HTML' },
+          { title: 'CSS box model', desc: 'Margin, padding, border, width/height — how elements take up space', tag: 'CSS' },
+          { title: 'CSS selectors & specificity', desc: 'Class, ID, tag selectors; which rules win', tag: 'CSS' },
+          { title: 'Flexbox layout', desc: 'Row/column layouts, align-items, justify-content — essential for UI', tag: 'CSS' },
+          { title: 'Build: a static game menu page', desc: 'Practice HTML + CSS by building a fake game start screen', tag: 'PROJECT' },
+        ]
+      },
+      {
+        label: 'Week 2 — JavaScript fundamentals',
+        steps: [
+          { title: 'Variables: var, let, const', desc: 'How to store data; difference between mutable and constant', tag: 'JS' },
+          { title: 'Data types & operators', desc: 'String, number, boolean, null, undefined; +, -, *, /, ===', tag: 'JS' },
+          { title: 'Conditionals: if / else / switch', desc: 'Make decisions in code based on conditions', tag: 'JS' },
+          { title: 'Loops: for, while, forEach', desc: 'Repeat code; iterate over arrays', tag: 'JS' },
+          { title: 'Functions — declaration & arrow', desc: 'Reusable blocks of code; parameters and return values', tag: 'JS' },
+          { title: 'Arrays & objects', desc: 'Store lists and key-value data — core of game state', tag: 'JS' },
+        ]
+      },
+      {
+        label: 'Week 3 — DOM & Events',
+        steps: [
+          { title: 'DOM: querySelector & getElementById', desc: 'Select HTML elements from JavaScript', tag: 'JS' },
+          { title: 'Modify elements: textContent, style, classList', desc: 'Change what the user sees dynamically', tag: 'JS' },
+          { title: 'Event listeners: click, keydown, mousemove', desc: 'Respond to user input — the heart of interactivity', tag: 'JS' },
+          { title: 'setTimeout & setInterval', desc: 'Run code after a delay or on a timer', tag: 'JS' },
+          { title: 'Build: a click-counter with score display', desc: 'Mini project combining DOM + events + state', tag: 'PROJECT' },
+        ]
+      },
+      {
+        label: 'Week 4 — Canvas API',
+        steps: [
+          { title: 'Get the canvas context: getContext("2d")', desc: 'The entry point to all canvas drawing', tag: 'CANVAS' },
+          { title: 'Draw shapes: rect, arc, line, fillRect', desc: 'Rectangles, circles, lines — your game primitives', tag: 'CANVAS' },
+          { title: 'Colors, fillStyle, strokeStyle', desc: 'Apply colors and outlines to shapes', tag: 'CANVAS' },
+          { title: 'Draw images with drawImage()', desc: 'Load and render sprites on the canvas', tag: 'CANVAS' },
+          { title: 'clearRect() — clear each frame', desc: 'Erase the canvas before redrawing — essential for animation', tag: 'CANVAS' },
+          { title: 'Build: animated bouncing ball', desc: 'Your first real animation: a ball that bounces around the canvas', tag: 'PROJECT' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'p2',
+    label: 'PHASE 02',
+    title: 'First Mini-Games',
+    duration: '4–6 weeks',
+    weeks: [
+      {
+        label: 'Week 5–6 — Game loop & Pong',
+        steps: [
+          { title: 'Understand requestAnimationFrame', desc: 'The proper way to create a smooth 60fps game loop', tag: 'CORE' },
+          { title: 'Game state object pattern', desc: 'Store all game data (ball, paddles, score) in one object', tag: 'CORE' },
+          { title: 'Keyboard input: keydown/keyup tracking', desc: 'Track which keys are held, not just pressed once', tag: 'INPUT' },
+          { title: 'Collision detection: AABB (box vs box)', desc: 'Check if two rectangles overlap — used in almost every game', tag: 'CORE' },
+          { title: 'Ball velocity & bouncing logic', desc: 'Flip dx/dy on collision to simulate realistic bouncing', tag: 'PHYSICS' },
+          { title: 'Build: complete Pong game', desc: 'Two paddles, ball, score counter, win condition', tag: 'PROJECT' },
+        ]
+      },
+      {
+        label: 'Week 7 — Snake',
+        steps: [
+          { title: 'Grid-based movement system', desc: 'Move in fixed steps on a tile grid, not pixel-by-pixel', tag: 'CORE' },
+          { title: 'Array-based snake body', desc: 'Store each segment as an array item; shift to move', tag: 'DATA' },
+          { title: 'Random food placement', desc: 'Place food at a random grid cell not occupied by the snake', tag: 'LOGIC' },
+          { title: 'Game over: self-collision & walls', desc: 'Detect when the head hits the body or edge', tag: 'LOGIC' },
+          { title: 'Build: complete Snake game', desc: 'Growing snake, food, score, restart on death', tag: 'PROJECT' },
+        ]
+      },
+      {
+        label: 'Week 8–9 — Breakout & Polish',
+        steps: [
+          { title: 'Brick grid generation from a 2D array', desc: 'Render rows/columns of bricks using nested loops', tag: 'CORE' },
+          { title: 'Ball-brick collision & brick removal', desc: 'Detect which brick was hit; mark it as destroyed', tag: 'PHYSICS' },
+          { title: 'Lives, score, and level system', desc: 'Track lives remaining; increase speed each level', tag: 'GAME' },
+          { title: 'Sound effects with Web Audio API', desc: 'Play beep sounds on collision without external files', tag: 'AUDIO' },
+          { title: 'Build: complete Breakout game', desc: 'Full game with levels, lives, score and game over', tag: 'PROJECT' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'p3',
+    label: 'PHASE 03',
+    title: 'Learn Phaser.js',
+    duration: '6–8 weeks',
+    weeks: [
+      {
+        label: 'Week 10 — Phaser setup',
+        steps: [
+          { title: 'Install Phaser via CDN or npm', desc: 'Add Phaser to your project; understand the game config object', tag: 'SETUP' },
+          { title: 'Understand the Scene lifecycle', desc: 'preload(), create(), update() — the three core functions', tag: 'PHASER' },
+          { title: 'Load assets in preload()', desc: 'this.load.image(), this.load.spritesheet(), this.load.audio()', tag: 'PHASER' },
+          { title: 'Add sprites and text in create()', desc: 'this.add.sprite(), this.add.text() — place objects in the scene', tag: 'PHASER' },
+          { title: 'Game loop in update()', desc: 'Runs 60x/sec — move objects, check input, update score', tag: 'PHASER' },
+        ]
+      },
+      {
+        label: 'Week 11–12 — Physics & input',
+        steps: [
+          { title: 'Arcade Physics: bodies & gravity', desc: 'Enable physics on sprites; set velocity, gravity, bounce', tag: 'PHYSICS' },
+          { title: 'Colliders and overlaps', desc: 'this.physics.add.collider() and overlap() — automatic collision handling', tag: 'PHYSICS' },
+          { title: 'Tilemap loading from Tiled editor', desc: 'Load a .json tilemap; create layers; add platforms', tag: 'MAPS' },
+          { title: 'Cursor keys & WASD input', desc: 'this.cursors = this.input.keyboard.createCursorKeys()', tag: 'INPUT' },
+          { title: 'Sprite animations from spritesheets', desc: 'Define animation frames; play, stop, chain animations', tag: 'ANIM' },
+          { title: 'Build: platformer prototype', desc: 'Character that runs, jumps on platforms — the core of most mobile games', tag: 'PROJECT' },
+        ]
+      },
+      {
+        label: 'Week 13–14 — Scenes, audio, mobile',
+        steps: [
+          { title: 'Multiple scenes: Menu → Game → GameOver', desc: 'Use this.scene.start("SceneName") to transition between screens', tag: 'PHASER' },
+          { title: 'Pass data between scenes', desc: 'Send score or player data through scene.start() init data', tag: 'PHASER' },
+          { title: 'Audio: music & SFX', desc: 'this.sound.add(); play looping background music + SFX on events', tag: 'AUDIO' },
+          { title: 'Mobile touch input', desc: 'this.input.on("pointerdown") for tap; virtual D-pad with HTML overlay', tag: 'MOBILE' },
+          { title: 'Responsive canvas scaling', desc: 'Phaser Scale Manager: FIT mode keeps game sharp on all screen sizes', tag: 'MOBILE' },
+          { title: 'Camera follow & world bounds', desc: 'this.cameras.main.startFollow(player) — follow player across a big map', tag: 'PHASER' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'p4',
+    label: 'PHASE 04',
+    title: 'Complete Your First Game',
+    duration: '4–6 weeks',
+    weeks: [
+      {
+        label: 'Week 15–16 — Game design & levels',
+        steps: [
+          { title: 'Choose a simple casual genre', desc: 'Endless runner, match-3, clicker, tower defense — pick one you can finish', tag: 'DESIGN' },
+          { title: 'Write a 1-page game design doc', desc: 'Core loop, win/fail condition, 3 features max — keep scope tiny', tag: 'DESIGN' },
+          { title: 'Design 5–8 levels with increasing difficulty', desc: 'Level 1 = tutorial, last level = satisfying challenge. Spreadsheet works fine', tag: 'DESIGN' },
+          { title: 'Find free assets: OpenGameArt, Kenney.nl', desc: 'Download CC0 sprites, tilesets, and sounds you can use freely', tag: 'ASSETS' },
+          { title: 'Implement core gameplay loop', desc: 'The one thing the player does repeatedly — make it feel good', tag: 'CODE' },
+        ]
+      },
+      {
+        label: 'Week 17 — UI & game feel',
+        steps: [
+          { title: 'Main menu with title, play, settings', desc: 'First impression matters — make the menu clean and readable', tag: 'UI' },
+          { title: 'HUD: score, lives, timer, progress bar', desc: 'In-game info the player always needs to see', tag: 'UI' },
+          { title: 'Pause screen & settings panel', desc: 'Pause with P key; mute audio toggle; restart option', tag: 'UI' },
+          { title: 'Game over & win screens', desc: 'Show final score, personal best, play again button', tag: 'UI' },
+          { title: 'Juice: screen shake, particle effects', desc: 'Phaser.Cameras.main.shake(); particle emitters on pickups & deaths', tag: 'FEEL' },
+          { title: 'Save high score with localStorage', desc: 'Persist the player\'s best score across sessions', tag: 'CODE' },
+        ]
+      },
+      {
+        label: 'Week 18 — Testing & optimisation',
+        steps: [
+          { title: 'Playtest: give to 3+ people', desc: 'Watch them play without helping — note where they get confused', tag: 'TEST' },
+          { title: 'Fix top 3 usability issues found', desc: 'Real players always find bugs and confusion you missed', tag: 'TEST' },
+          { title: 'Test on mobile browsers (Chrome/Safari)', desc: 'Open on real phone; fix touch issues, font sizes, button sizes', tag: 'MOBILE' },
+          { title: 'Optimise: texture atlases, lazy loading', desc: 'Pack sprites into atlases; load heavy assets only when needed', tag: 'PERF' },
+          { title: 'Minify & bundle for production', desc: 'Use Parcel or Vite to bundle JS; keep total file size under 5MB', tag: 'PERF' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'p5',
+    label: 'PHASE 05',
+    title: 'Publish & Earn',
+    duration: 'ongoing',
+    weeks: [
+      {
+        label: 'Week 19 — Publish on itch.io',
+        steps: [
+          { title: 'Create your itch.io account & profile', desc: 'Profile photo, bio, links to your games — treat it like a portfolio', tag: 'PUBLISH' },
+          { title: 'Export game as a ZIP of HTML files', desc: 'Phaser exports to HTML5 — zip the dist folder', tag: 'PUBLISH' },
+          { title: 'Write a compelling game description', desc: 'What is it? How do you play? Include GIFs or screenshots', tag: 'PUBLISH' },
+          { title: 'Make a cover image (630x500px)', desc: 'First thing people see — use your game\'s best moment as art', tag: 'PUBLISH' },
+          { title: 'Set price: free or pay-what-you-want', desc: 'Free = more plays; PWYW = some income + still free to play', tag: 'MONETISE' },
+        ]
+      },
+      {
+        label: 'Week 20 — Game portals & licensing',
+        steps: [
+          { title: 'Submit to GameDistribution.com', desc: 'Largest HTML5 game portal network — revenue share on ad plays', tag: 'PORTAL' },
+          { title: 'Submit to CrazyGames & Poki', desc: 'Apply with your best game; they curate but pay well on acceptance', tag: 'PORTAL' },
+          { title: 'Understand licensing: exclusive vs non-exclusive', desc: 'Non-exclusive = keep submitting everywhere; exclusive = higher one-time pay', tag: 'MONEY' },
+          { title: 'Add ads with GameDistribution SDK', desc: 'Rewarded ads and interstitials — add their JS SDK to your game', tag: 'MONEY' },
+          { title: 'List on GameMonetize & Famobi', desc: 'More portals = more passive income streams from the same game', tag: 'PORTAL' },
+        ]
+      },
+      {
+        label: 'Ongoing — Grow & scale',
+        steps: [
+          { title: 'Build a catalog: release one game/month', desc: 'Passive income compounds — 10 games × small revenue each = real income', tag: 'STRATEGY' },
+          { title: 'Improve your best-performing game', desc: 'Update levels, fix bugs, add content — portals love updated games', tag: 'STRATEGY' },
+          { title: 'Freelance on Fiverr/Upwork', desc: 'Clients pay $200–$2000 for custom HTML5 games — great early income', tag: 'FREELANCE' },
+          { title: 'Find a publisher/sponsor', desc: 'GamePix, Construct Arcade — they sponsor games upfront for their brand', tag: 'MONEY' },
+          { title: 'Build your own game site with Google AdSense', desc: 'Host your library on a domain; run AdSense for direct ad revenue', tag: 'MONEY' },
+        ]
+      }
+    ]
+  }
+];
+
+const STORAGE_KEY = 'html5gd_progress_v1';
+
+let state = {};
+
+function load() {
+  try { state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { state = {}; }
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function stepKey(phaseId, wIdx, sIdx) {
+  return `${phaseId}_w${wIdx}_s${sIdx}`;
+}
+
+function buildUI() {
+  const main = document.getElementById('main');
+  main.innerHTML = '';
+
+  PHASES.forEach(phase => {
+    const phaseEl = document.createElement('div');
+    phaseEl.className = `phase ${phase.id}`;
+    phaseEl.id = phase.id;
+
+    const total = phase.weeks.reduce((a, w) => a + w.steps.length, 0);
+    const done = phase.weeks.reduce((a, w, wi) =>
+      a + w.steps.filter((_, si) => state[stepKey(phase.id, wi, si)]).length, 0);
+    const pct = total ? Math.round(done / total * 100) : 0;
+
+    phaseEl.innerHTML = `
+      <div class="phase-header" onclick="togglePhase('${phase.id}')">
+        <div class="phase-num">${phase.label}</div>
+        <div class="phase-title-group">
+          <div class="phase-title">${phase.title}</div>
+          <div class="phase-meta">${phase.duration} &nbsp;·&nbsp; ${total} steps</div>
+        </div>
+        <div class="phase-progress">
+          <div class="phase-bar"><div class="phase-bar-fill" style="width:${pct}%"></div></div>
+          <div class="phase-count">${done}/${total}</div>
+        </div>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M6 9l6 6 6-6"/>
+        </svg>
+      </div>
+      <div class="phase-body">${buildPhaseBody(phase)}</div>
+    `;
+
+    main.appendChild(phaseEl);
+  });
+
+  updateOverall();
+}
+
+function buildPhaseBody(phase) {
+  return phase.weeks.map((week, wi) => `
+    <div class="week">
+      <div class="week-label">${week.label}</div>
+      ${week.steps.map((step, si) => {
+        const key = stepKey(phase.id, wi, si);
+        const done = !!state[key];
+        return `
+          <div class="step ${done ? 'done' : ''}" id="step-${key}" onclick="toggleStep('${phase.id}','${wi}','${si}','${key}')">
+            <div class="step-check">
+              <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 7l3.5 3.5L12 3"/>
+              </svg>
+            </div>
+            <div class="step-content">
+              <div class="step-title">${step.title}</div>
+              <div class="step-desc">${step.desc}</div>
+            </div>
+            <span class="step-tag">${step.tag}</span>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `).join('');
+}
+
+function toggleStep(phaseId, wi, si, key) {
+  state[key] = !state[key];
+  save();
+  // Update step UI
+  const stepEl = document.getElementById('step-' + key);
+  if (stepEl) stepEl.classList.toggle('done', state[key]);
+  // Update phase progress
+  updatePhaseProgress(phaseId);
+  updateOverall();
+}
+
+function updatePhaseProgress(phaseId) {
+  const phase = PHASES.find(p => p.id === phaseId);
+  if (!phase) return;
+  const total = phase.weeks.reduce((a, w) => a + w.steps.length, 0);
+  const done = phase.weeks.reduce((a, w, wi) =>
+    a + w.steps.filter((_, si) => state[stepKey(phase.id, wi, si)]).length, 0);
+  const pct = total ? Math.round(done / total * 100) : 0;
+  const phaseEl = document.getElementById(phaseId);
+  if (!phaseEl) return;
+  phaseEl.querySelector('.phase-bar-fill').style.width = pct + '%';
+  phaseEl.querySelector('.phase-count').textContent = `${done}/${total}`;
+}
+
+function updateOverall() {
+  let total = 0, done = 0;
+  PHASES.forEach(phase => {
+    phase.weeks.forEach((w, wi) => {
+      w.steps.forEach((_, si) => {
+        total++;
+        if (state[stepKey(phase.id, wi, si)]) done++;
+      });
+    });
+  });
+  const pct = total ? Math.round(done / total * 100) : 0;
+  document.getElementById('pct').textContent = pct + '%';
+  document.getElementById('overall-fill').style.width = pct + '%';
+}
+
+function togglePhase(id) {
+  const el = document.getElementById(id);
+  el.classList.toggle('open');
+}
+
+function resetAll() {
+  if (!confirm('Reset all progress? This cannot be undone.')) return;
+  state = {};
+  save();
+  buildUI();
+}
+
+load();
+buildUI();
+
+// Auto-open first phase
+document.getElementById('p1').classList.add('open');
+</script>
+</body>
+</html>
